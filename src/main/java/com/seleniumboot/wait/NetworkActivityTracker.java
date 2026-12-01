@@ -7,10 +7,10 @@ import org.openqa.selenium.bidi.HasBiDi;
 import org.openqa.selenium.bidi.module.Network;
 import org.openqa.selenium.chromium.ChromiumDriver;
 import org.openqa.selenium.devtools.DevTools;
-import org.openqa.selenium.devtools.v155.network.model.LoadingFailed;
-import org.openqa.selenium.devtools.v155.network.model.LoadingFinished;
-import org.openqa.selenium.devtools.v155.network.model.RequestWillBeSent;
-import org.openqa.selenium.devtools.v155.network.model.ResponseReceived;
+import org.openqa.selenium.devtools.v157.network.model.LoadingFailed;
+import org.openqa.selenium.devtools.v157.network.model.LoadingFinished;
+import org.openqa.selenium.devtools.v157.network.model.RequestWillBeSent;
+import org.openqa.selenium.devtools.v157.network.model.ResponseReceived;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -42,13 +42,13 @@ final class NetworkActivityTracker {
             devTools.createSessionIfThereIsNotOne();
             AtomicBoolean active = new AtomicBoolean(true);
             try {
-                devTools.send(org.openqa.selenium.devtools.v155.network.Network.enable(
+                devTools.send(org.openqa.selenium.devtools.v157.network.Network.enable(
                         Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()));
-                devTools.addListener(org.openqa.selenium.devtools.v155.network.Network.requestWillBeSent(),
+                devTools.addListener(org.openqa.selenium.devtools.v157.network.Network.requestWillBeSent(),
                         (RequestWillBeSent event) -> { if (active.get()) state.requestStarted(); });
-                devTools.addListener(org.openqa.selenium.devtools.v155.network.Network.loadingFinished(),
+                devTools.addListener(org.openqa.selenium.devtools.v157.network.Network.loadingFinished(),
                         (LoadingFinished event) -> { if (active.get()) state.requestEnded(); });
-                devTools.addListener(org.openqa.selenium.devtools.v155.network.Network.loadingFailed(),
+                devTools.addListener(org.openqa.selenium.devtools.v157.network.Network.loadingFailed(),
                         (LoadingFailed event) -> { if (active.get()) state.requestEnded(); });
                 pollUntilIdle(state, quietFor, timeout);
             } finally {
@@ -74,9 +74,9 @@ final class NetworkActivityTracker {
             devTools.createSessionIfThereIsNotOne();
             AtomicBoolean active = new AtomicBoolean(true);
             try {
-                devTools.send(org.openqa.selenium.devtools.v155.network.Network.enable(
+                devTools.send(org.openqa.selenium.devtools.v157.network.Network.enable(
                         Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()));
-                devTools.addListener(org.openqa.selenium.devtools.v155.network.Network.responseReceived(),
+                devTools.addListener(org.openqa.selenium.devtools.v157.network.Network.responseReceived(),
                         (ResponseReceived event) -> {
                             if (!active.get()) return;
                             String url = event.getResponse().getUrl();
