@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - **Page title and URL assertions** — `assertThatPage()` adds auto-retrying `hasTitle`, `titleContains`, `hasUrl` and `urlContains`, with `Pattern` overloads for `hasTitle` and `hasUrl` (full match). They retry until `timeouts.explicit`, so they hold across redirects and client-side navigation, and a failure reports the last title or URL the browser returned. Available on `BaseTest`, `BasePage`, `BaseJUnit5Test` and `SeleniumAssert`.
 
-- **Selenium Java 4.52.0 → 4.53.0**: internal upgrade. 4.53.0 no longer ships the CDP `devtools.v154` module, so `NetworkMock`, `DeviceEmulator` and the network trackers now use `devtools.v155`. No API change. (#283)
+- **Selenium Java 4.52.0 → 4.54.0**: internal upgrade. 4.54.0 ships CDP modules v156–v158 only, so `NetworkMock`, `DeviceEmulator` and the network trackers now use `devtools.v157` (they used `devtools.v154` in 3.12.0). No API change. (#283, #295)
 
 ---
 
