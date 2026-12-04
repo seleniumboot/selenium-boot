@@ -91,6 +91,7 @@ public final class Email {
         if (source.isEmpty()) {
             throw new AssertionError("[Email] Email has no body content to extract a link from");
         }
+        // Find the last closing tag once to avoid rescanning the tail for each unclosed anchor.
         Matcher closingTag = ANCHOR_END.matcher(source);
         int lastClosingTag = -1;
         while (closingTag.find()) {
