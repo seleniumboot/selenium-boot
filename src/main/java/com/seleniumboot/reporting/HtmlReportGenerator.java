@@ -110,9 +110,9 @@ public final class HtmlReportGenerator {
             String v = meta.get(key);
             if (v == null) continue;
             if (summary.length() > 0) summary.append(" &middot; ");
-            summary.append("Thread Count".equals(key) ? escapeHtml(v) + " threads"
-                         : "Retry".equals(key) ? "retry " + escapeHtml(v.toLowerCase())
-                         : escapeHtml(v));
+            summary.append("Thread Count".equals(key) ? ReportHtmlSupport.escapeHtml(v) + " threads"
+                         : "Retry".equals(key) ? "retry " + ReportHtmlSupport.escapeHtml(v.toLowerCase())
+                         : ReportHtmlSupport.escapeHtml(v));
         }
 
         StringBuilder sb = new StringBuilder();
@@ -120,7 +120,7 @@ public final class HtmlReportGenerator {
         sb.append("  <summary class=\"card-header\">Run configuration</summary>\n");
         sb.append("  <div class=\"card-body\">\n");
         sb.append("    <div class=\"meta-grid\">\n");
-        meta.forEach((k, v) -> appendMetaItem(sb, k, escapeHtml(v)));
+        meta.forEach((k, v) -> appendMetaItem(sb, k, ReportHtmlSupport.escapeHtml(v)));
         sb.append("    </div>\n");
         sb.append("  </div>\n");
         sb.append("</details>\n");
@@ -162,8 +162,7 @@ public final class HtmlReportGenerator {
 
     /** hh:mm:ss; hours are not capped at 24. */
     static String formatDuration(long ms) {
-        long totalSeconds = Math.max(0, ms) / 1000;
-        return String.format("%02d:%02d:%02d", totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60);
+        return ReportHtmlSupport.formatDuration(ms);
     }
 
     private static final String TREND_BASE_PREFIX = "const trendReportBase = ";
@@ -317,7 +316,7 @@ public final class HtmlReportGenerator {
                 String cls = test.has("testClassName") ? test.get("testClassName").asText() : "";
                 if (cls.isEmpty()) cls = "Unknown";
                 String groupKey = isMatrixRun
-                        ? cls + " [" + capitalize(test.has("browser") ? test.get("browser").asText("") : "") + "]"
+                        ? cls + " [" + ReportHtmlSupport.capitalize(test.has("browser") ? test.get("browser").asText("") : "") + "]"
                         : cls;
                 byGroup.computeIfAbsent(groupKey, k -> new java.util.ArrayList<>()).add(test);
             }
@@ -337,7 +336,7 @@ public final class HtmlReportGenerator {
 
         String aiRunSummary     = root.hasNonNull("aiRunSummary")
                 ? "<div class=\"card section-mb\"><div class=\"card-header\">&#x1F916; AI Run Summary</div>"
-                  + "<div class=\"card-body ai-analysis-body\">" + escapeHtml(root.get("aiRunSummary").asText()) + "</div></div>"
+                  + "<div class=\"card-body ai-analysis-body\">" + ReportHtmlSupport.escapeHtml(root.get("aiRunSummary").asText()) + "</div></div>"
                 : "";
         String retrySection     = buildRetrySection(flakyTests, recoveredTests);
         String slowestSection   = tests != null ? buildSlowestTests(tests) : "";
@@ -370,7 +369,7 @@ public final class HtmlReportGenerator {
                 .replace("{{SKIPPED}}", String.valueOf(skippedTests))
                 .replace("{{TOTAL_TESTS}}", String.valueOf(totalTests))
                 .replace("{{TOTAL_TIME_MS}}", String.valueOf(totalTimeMs))
-                .replace("{{SUITE_DURATION}}", formatDuration(suiteMs))
+                .replace("{{SUITE_DURATION}}", ReportHtmlSupport.formatDuration(suiteMs))
                 .replace("{{AVG_TIME_MS}}", String.valueOf(averageTimeMs))
                 .replace("{{PASS_RATE}}", passRateStr)
                 .replace("{{PASS_RATE_CLASS}}", passRateClass)
@@ -393,17 +392,12 @@ public final class HtmlReportGenerator {
                 .replace("{{EXECUTION_PERCENTILES}}", executionPercentiles.replace("'", "\\'"));
     }
 
-    private static String capitalize(String s) {
-        if (s == null || s.isEmpty()) return s;
-        return Character.toUpperCase(s.charAt(0)) + s.substring(1).toLowerCase();
-    }
-
     private static String buildGroupHeader(String groupId, int total, long passed, long failed, long skipped, boolean collapsed) {
         return buildGroupHeader(groupId, total, passed, failed, skipped, collapsed, false);
     }
 
     private static String buildGroupHeader(String groupId, int total, long passed, long failed, long skipped, boolean collapsed, boolean showBrowser) {
-        String groupKey = escapeHtml(groupId);
+        String groupKey = ReportHtmlSupport.escapeHtml(groupId);
         String badges = "";
         if (passed  > 0) badges += "<span class=\"status-badge status-passed\">"  + passed  + " passed</span> ";
         if (failed  > 0) badges += "<span class=\"status-badge status-failed\">"  + failed  + " failed</span> ";
@@ -437,9 +431,8 @@ public final class HtmlReportGenerator {
         String status      = test.has("status")      ? test.get("status").asText()      : "UNKNOWN";
         String statusClass = "status-" + status.toLowerCase();
         String rawTestId   = test.has("testId")      ? test.get("testId").asText()      : "";
-        int lastDot        = rawTestId.lastIndexOf('.');
-        String methodName  = escapeHtml(lastDot >= 0 ? rawTestId.substring(lastDot + 1) : rawTestId);
-        String description = test.has("description") ? escapeHtml(test.get("description").asText()) : "";
+        String methodName  = ReportHtmlSupport.escapeHtml(ReportHtmlSupport.shortTestName(rawTestId));
+        String description = test.has("description") ? ReportHtmlSupport.escapeHtml(test.get("description").asText()) : "";
         long   logicMs     = test.hasNonNull("testLogicMs") ? test.get("testLogicMs").asLong(0L) : 0L;
         long   totalMs     = test.hasNonNull("totalMs")     ? test.get("totalMs").asLong(0L)     : 0L;
         int    retryCount  = test.has("retryCount")  ? test.get("retryCount").asInt()   : 0;
@@ -450,9 +443,9 @@ public final class HtmlReportGenerator {
         String sessionUrl    = test.has("sessionUrl")    ? test.get("sessionUrl").asText()    : null;
         int    healedCount   = test.has("healedCount")   ? test.get("healedCount").asInt()    : 0;
         String aiAnalysis    = test.has("aiAnalysis")    ? test.get("aiAnalysis").asText()    : null;
-        String browser     = test.has("browser")      ? capitalize(test.get("browser").asText()) : "";
+        String browser     = test.has("browser")      ? ReportHtmlSupport.capitalize(test.get("browser").asText()) : "";
         String screenshotCell = buildScreenshotCell(test);
-        String groupKey    = escapeHtml(groupId);
+        String groupKey    = ReportHtmlSupport.escapeHtml(groupId);
         int colspan        = showBrowser ? 8 : 7;
 
         String retryBadge  = retryCount > 0
@@ -475,13 +468,13 @@ public final class HtmlReportGenerator {
         if (hasDetail) {
             String whyHtml       = buildTestStatusBadge(test)
                     + (test.has("failureCategory") ? buildFailureWhy(test) : "");
-            String errorHtml     = whyHtml + (errorMsg != null ? "<div class=\"error-msg\">" + escapeHtml(errorMsg) + "</div>" : "");
-            String traceHtml     = stackTrace    != null ? "<pre class=\"stack-trace\">"    + escapeHtml(stackTrace) + "</pre>" : "";
+            String errorHtml     = whyHtml + (errorMsg != null ? "<div class=\"error-msg\">" + ReportHtmlSupport.escapeHtml(errorMsg) + "</div>" : "");
+            String traceHtml     = stackTrace    != null ? "<pre class=\"stack-trace\">"    + ReportHtmlSupport.escapeHtml(stackTrace) + "</pre>" : "";
             String copyBtn       = "FAILED".equals(status) && (errorMsg != null || stackTrace != null)
-                    ? "<button type=\"button\" class=\"copy-failure-btn\" data-test-id=\"" + escapeHtml(rawTestId)
+                    ? "<button type=\"button\" class=\"copy-failure-btn\" data-test-id=\"" + ReportHtmlSupport.escapeHtml(rawTestId)
                       + "\" onclick=\"copyFailure(this, event)\">Copy failure details</button>"
                     : "";
-            String downloadBtn   = "<button type=\"button\" class=\"download-test-btn\" data-download-id=\"" + escapeHtml(rawTestId)
+            String downloadBtn   = "<button type=\"button\" class=\"download-test-btn\" data-download-id=\"" + ReportHtmlSupport.escapeHtml(rawTestId)
                     + "\" onclick=\"downloadTest(this, event)\" title=\"Export this test as a standalone HTML file\">Download this test</button>";
             String recordingHtml = recordingPath != null ? buildRecordingCell(recordingPath) : "";
             String traceLink     = tracePath     != null ? buildTraceLink(tracePath) : "";
@@ -513,13 +506,13 @@ public final class HtmlReportGenerator {
                 String tag = tagNode.asText().trim();
                 if (tag.isEmpty()) continue;
                 if (tagDataAttr.length() > 0) tagDataAttr.append(",");
-                tagDataAttr.append(escapeHtml(tag.toLowerCase()));
+                tagDataAttr.append(ReportHtmlSupport.escapeHtml(tag.toLowerCase()));
                 tagChips.append("<span class=\"tag-chip\" data-tag=\"")
-                        .append(escapeHtml(tag))
+                        .append(ReportHtmlSupport.escapeHtml(tag))
                         .append("\" onclick=\"filterByTag(this.dataset.tag, event)\" title=\"Filter by tag: ")
-                        .append(escapeHtml(tag))
+                        .append(ReportHtmlSupport.escapeHtml(tag))
                         .append("\">")
-                        .append(escapeHtml(tag))
+                        .append(ReportHtmlSupport.escapeHtml(tag))
                         .append("</span>");
             }
         }
@@ -534,8 +527,8 @@ public final class HtmlReportGenerator {
             testCellContent = retryBadge + healedBadge + methodName;
         }
 
-        String browserCell = showBrowser ? "<td class=\"browser-cell\">" + escapeHtml(browser) + "</td>" : "";
-        String browserAttr = !browser.isEmpty() ? " data-browser=\"" + escapeHtml(browser) + "\"" : "";
+        String browserCell = showBrowser ? "<td class=\"browser-cell\">" + ReportHtmlSupport.escapeHtml(browser) + "</td>" : "";
+        String browserAttr = !browser.isEmpty() ? " data-browser=\"" + ReportHtmlSupport.escapeHtml(browser) + "\"" : "";
 
         return "<tr class=\"" + rowClass + "\""
                 + clickAttr
@@ -583,18 +576,18 @@ public final class HtmlReportGenerator {
                 typeLabel = type;
             }
             String typeClass = "failure-type-" + type.toLowerCase(java.util.Locale.ROOT).replace('_', '-');
-            typeBadge = "<span class=\"failure-type-badge " + typeClass + "\">" + escapeHtml(typeLabel) + "</span>";
+            typeBadge = "<span class=\"failure-type-badge " + typeClass + "\">" + ReportHtmlSupport.escapeHtml(typeLabel) + "</span>";
         }
         String actionHtml = "";
         if (test.has("suggestedAction") && !test.get("suggestedAction").asText().isBlank()) {
             actionHtml = "<div class=\"failure-action\"><strong>Action:</strong> "
-                    + escapeHtml(test.get("suggestedAction").asText()) + "</div>";
+                    + ReportHtmlSupport.escapeHtml(test.get("suggestedAction").asText()) + "</div>";
         }
-        String categoryBadge = typeBadge.contains("(" + escapeHtml(label) + ")")
+        String categoryBadge = typeBadge.contains("(" + ReportHtmlSupport.escapeHtml(label) + ")")
                 ? ""
-                : "<span class=\"failure-badge\">" + escapeHtml(label) + "</span>";
+                : "<span class=\"failure-badge\">" + ReportHtmlSupport.escapeHtml(label) + "</span>";
         return "<div class=\"failure-why\">" + typeBadge + categoryBadge
-                + escapeHtml(evidence) + "</div>" + actionHtml;
+                + ReportHtmlSupport.escapeHtml(evidence) + "</div>" + actionHtml;
     }
 
     private static String buildFailureDetailPanel(JsonNode detail) {
@@ -614,10 +607,10 @@ public final class HtmlReportGenerator {
         if (detail.has("healEvents") && detail.get("healEvents").size() > 0) {
             sb.append("<div class=\"step-timeline-header\">Self-healing events</div><ul>");
             for (JsonNode event : detail.get("healEvents")) {
-                sb.append("<li>").append(escapeHtml(safeStr(event, "originalLocator")))
-                  .append(" &rarr; ").append(escapeHtml(safeStr(event, "healedLocator")));
+                sb.append("<li>").append(ReportHtmlSupport.escapeHtml(ReportHtmlSupport.safeStr(event, "originalLocator")))
+                  .append(" &rarr; ").append(ReportHtmlSupport.escapeHtml(ReportHtmlSupport.safeStr(event, "healedLocator")));
                 if (event.has("strategy")) {
-                    sb.append(" (").append(escapeHtml(event.get("strategy").asText())).append(")");
+                    sb.append(" (").append(ReportHtmlSupport.escapeHtml(event.get("strategy").asText())).append(")");
                 }
                 sb.append("</li>");
             }
@@ -627,7 +620,7 @@ public final class HtmlReportGenerator {
         if (detail.has("consoleErrors") && detail.get("consoleErrors").size() > 0) {
             sb.append("<div class=\"step-timeline-header\">Console errors</div><ul>");
             for (JsonNode error : detail.get("consoleErrors")) {
-                sb.append("<li>").append(escapeHtml(error.asText())).append("</li>");
+                sb.append("<li>").append(ReportHtmlSupport.escapeHtml(error.asText())).append("</li>");
             }
             sb.append("</ul>");
         }
@@ -655,7 +648,7 @@ public final class HtmlReportGenerator {
     private static void detailItem(StringBuilder html, String label, JsonNode node, String field) {
         if (!node.has(field)) return;
         html.append("<li><strong>").append(label).append(":</strong> ")
-            .append(escapeHtml(node.get(field).asText())).append("</li>");
+            .append(ReportHtmlSupport.escapeHtml(node.get(field).asText())).append("</li>");
     }
 
     private static String testStatusOf(JsonNode test) {
@@ -674,7 +667,7 @@ public final class HtmlReportGenerator {
         String status = testStatusOf(test);
         if (status.isEmpty()) return "";
         return "<div class=\"failure-why\"><span class=\"failure-badge\">"
-                + escapeHtml(testStatusLabel(status)) + "</span></div>";
+                + ReportHtmlSupport.escapeHtml(testStatusLabel(status)) + "</span></div>";
     }
 
     /** Tests flagged by retries or history, next to the Flakiness Radar. Empty when none are. */
@@ -697,13 +690,12 @@ public final class HtmlReportGenerator {
             String cls = "NEWLY_FAILING".equals(status) || "CONSISTENTLY_FAILING".equals(status)
                     ? "risk-high" : "risk-watch";
             String id = t.has("testId") ? t.get("testId").asText() : "";
-            int lastDot = id.lastIndexOf('.');
-            String shortName = lastDot >= 0 ? id.substring(lastDot + 1) : id;
+            String shortName = ReportHtmlSupport.shortTestName(id);
             sb.append("    <div class=\"flakiness-item\">\n");
             sb.append("      <span class=\"").append(cls).append("\">")
-              .append(escapeHtml(testStatusLabel(status))).append("</span>\n");
-            sb.append("      <span class=\"flakiness-name\" title=\"").append(escapeHtml(id)).append("\">")
-              .append(escapeHtml(shortName)).append("</span>\n");
+              .append(ReportHtmlSupport.escapeHtml(testStatusLabel(status))).append("</span>\n");
+            sb.append("      <span class=\"flakiness-name\" title=\"").append(ReportHtmlSupport.escapeHtml(id)).append("\">")
+              .append(ReportHtmlSupport.escapeHtml(shortName)).append("</span>\n");
             sb.append("    </div>\n");
         }
         sb.append("  </div>\n</div>\n");
@@ -727,7 +719,7 @@ public final class HtmlReportGenerator {
             String cls = test.has("testClassName") ? test.get("testClassName").asText() : "";
             if (cls.isEmpty()) cls = "Unknown";
             String groupKey = showBrowser
-                    ? cls + " [" + capitalize(test.has("browser") ? test.get("browser").asText("") : "") + "]"
+                    ? cls + " [" + ReportHtmlSupport.capitalize(test.has("browser") ? test.get("browser").asText("") : "") + "]"
                     : cls;
             byClass.computeIfAbsent(groupKey, k -> new java.util.ArrayList<>()).add(test);
         }
@@ -737,7 +729,7 @@ public final class HtmlReportGenerator {
         StringBuilder rows = new StringBuilder();
         int rowIndex = 50000; // offset avoids ID conflicts with the test-cases table
         for (java.util.Map.Entry<String, java.util.List<JsonNode>> entry : byClass.entrySet()) {
-            String groupKey = escapeHtml(entry.getKey());
+            String groupKey = ReportHtmlSupport.escapeHtml(entry.getKey());
             int total = entry.getValue().size();
             // Non-collapsible group header for failures (always expanded)
             rows.append("<tr class=\"group-header\">"
@@ -793,11 +785,11 @@ public final class HtmlReportGenerator {
             int nl = msg.indexOf('\n');
             if (nl >= 0) msg = msg.substring(0, nl);
             if (!msg.isEmpty()) {
-                sb.append("<div class=\"failure-group-msg\">").append(escapeHtml(msg)).append("</div>");
+                sb.append("<div class=\"failure-group-msg\">").append(ReportHtmlSupport.escapeHtml(msg)).append("</div>");
             }
             sb.append("<ul class=\"failure-group-tests\">");
             for (JsonNode t : g) {
-                sb.append("<li>").append(escapeHtml(t.has("testId") ? t.get("testId").asText() : "")).append("</li>");
+                sb.append("<li>").append(ReportHtmlSupport.escapeHtml(t.has("testId") ? t.get("testId").asText() : "")).append("</li>");
             }
             sb.append("</ul></div>");
         }
@@ -835,8 +827,7 @@ public final class HtmlReportGenerator {
         for (int i = 0; i < count; i++) {
             JsonNode t = list.get(i);
             String rawId = t.has("testId") ? t.get("testId").asText() : "unknown";
-            int dot      = rawId.lastIndexOf('.');
-            String name  = escapeHtml(dot >= 0 ? rawId.substring(dot + 1) : rawId);
+            String name  = ReportHtmlSupport.escapeHtml(ReportHtmlSupport.shortTestName(rawId));
             long   ms    = t.has("totalMs") ? t.get("totalMs").asLong() : 0L;
             int    pct   = (int) (ms * 100 / max);
             sb.append("<div class=\"slow-item\">")
@@ -880,9 +871,8 @@ public final class HtmlReportGenerator {
 
             TimelineEntry e = new TimelineEntry();
             String rawId = test.has("testId") ? test.get("testId").asText() : "unknown";
-            int dot = rawId.lastIndexOf('.');
             e.testId    = rawId;
-            e.shortName = dot >= 0 ? rawId.substring(dot + 1) : rawId;
+            e.shortName = ReportHtmlSupport.shortTestName(rawId);
             String thread = test.hasNonNull("thread") ? test.get("thread").asText("") : "";
             e.thread = thread.isBlank() ? "unknown" : thread;
             e.status = test.has("status") ? test.get("status").asText() : "UNKNOWN";
@@ -930,7 +920,7 @@ public final class HtmlReportGenerator {
         for (int i = 0; i <= 4; i++) {
             long offset = Math.round(span * i / 4.0);
             sb.append("<span class=\"gantt-tick\" style=\"left:").append(timelinePct(i * 25.0)).append("%\">")
-              .append(escapeHtml(formatTimelineTick(offset)))
+              .append(ReportHtmlSupport.escapeHtml(formatTimelineTick(offset)))
               .append("</span>");
         }
         sb.append("</div></div>\n");
@@ -938,8 +928,8 @@ public final class HtmlReportGenerator {
         // One lane per thread
         for (java.util.Map.Entry<String, java.util.List<TimelineEntry>> lane : lanes.entrySet()) {
             sb.append("      <div class=\"gantt-row gantt-lane\">")
-              .append("<div class=\"gantt-lane-name\" title=\"").append(escapeHtml(lane.getKey())).append("\">")
-              .append(escapeHtml(timelineLaneLabel(lane.getKey()))).append("</div>")
+              .append("<div class=\"gantt-lane-name\" title=\"").append(ReportHtmlSupport.escapeHtml(lane.getKey())).append("\">")
+              .append(ReportHtmlSupport.escapeHtml(timelineLaneLabel(lane.getKey()))).append("</div>")
               .append("<div class=\"gantt-track\">");
 
             for (TimelineEntry e : lane.getValue()) {
@@ -949,9 +939,9 @@ public final class HtmlReportGenerator {
                 if (leftPct < 0) leftPct = 0;
                 if (leftPct + widthPct > 100) leftPct = Math.max(0, 100 - widthPct);
 
-                String title = escapeHtml(e.testId)
-                        + "&#10;Thread: " + escapeHtml(e.thread)
-                        + "&#10;Status: " + escapeHtml(e.status)
+                String title = ReportHtmlSupport.escapeHtml(e.testId)
+                        + "&#10;Thread: " + ReportHtmlSupport.escapeHtml(e.thread)
+                        + "&#10;Status: " + ReportHtmlSupport.escapeHtml(e.status)
                         + "&#10;Duration: " + formatTimelineDuration(e.duration)
                         + "&#10;Started: +" + formatTimelineDuration(Math.max(0, e.start - t0));
 
@@ -959,7 +949,7 @@ public final class HtmlReportGenerator {
                   .append("\" style=\"left:").append(timelinePct(leftPct))
                   .append("%;width:").append(timelinePct(widthPct))
                   .append("%\" title=\"").append(title).append("\">")
-                  .append("<span class=\"gantt-bar-label\">").append(escapeHtml(e.shortName)).append("</span>")
+                  .append("<span class=\"gantt-bar-label\">").append(ReportHtmlSupport.escapeHtml(e.shortName)).append("</span>")
                   .append("</div>");
             }
             sb.append("</div></div>\n");
@@ -1012,7 +1002,7 @@ public final class HtmlReportGenerator {
         String label = gif.getName();
         if (!gif.exists()) {
             return "<div class=\"recording-section\"><span class=\"recording-label\">&#x1F3A5; Recording:</span> "
-                    + "<span class=\"recording-missing\">" + escapeHtml(label) + " (file not found)</span></div>";
+                    + "<span class=\"recording-missing\">" + ReportHtmlSupport.escapeHtml(label) + " (file not found)</span></div>";
         }
         try {
             byte[] bytes = java.nio.file.Files.readAllBytes(gif.toPath());
@@ -1027,7 +1017,7 @@ public final class HtmlReportGenerator {
         } catch (java.io.IOException ignored) {}
         // Fallback: show path
         return "<div class=\"recording-section\"><span class=\"recording-label\">&#x1F3A5; Recording:</span> "
-                + "<span class=\"recording-path\">" + escapeHtml(recordingPath) + "</span></div>";
+                + "<span class=\"recording-path\">" + ReportHtmlSupport.escapeHtml(recordingPath) + "</span></div>";
     }
 
     private static String buildPerformancePanel(com.fasterxml.jackson.databind.JsonNode perf) {
@@ -1082,7 +1072,7 @@ public final class HtmlReportGenerator {
     private static String buildAiAnalysisPanel(String analysis) {
         return "<div class=\"ai-analysis-section\">"
                 + "<div class=\"ai-analysis-header\">&#x1F916; AI Failure Analysis</div>"
-                + "<div class=\"ai-analysis-body\">" + escapeHtml(analysis) + "</div>"
+                + "<div class=\"ai-analysis-body\">" + ReportHtmlSupport.escapeHtml(analysis) + "</div>"
                 + "</div>";
     }
 
@@ -1102,12 +1092,11 @@ public final class HtmlReportGenerator {
             String riskClass = s.getRisk() == com.seleniumboot.flakiness.FlakinessScore.Risk.HIGH
                     ? "risk-high" : "risk-watch";
             String riskLabel = s.getRisk().name();
-            int lastDot = s.getTestId().lastIndexOf('.');
-            String shortName = lastDot >= 0 ? s.getTestId().substring(lastDot + 1) : s.getTestId();
+            String shortName = ReportHtmlSupport.shortTestName(s.getTestId());
             sb.append("    <div class=\"flakiness-item\">\n");
             sb.append("      <span class=\"").append(riskClass).append("\">").append(riskLabel).append("</span>\n");
-            sb.append("      <span class=\"flakiness-name\" title=\"").append(escapeHtml(s.getTestId())).append("\">")
-              .append(escapeHtml(shortName)).append("</span>\n");
+            sb.append("      <span class=\"flakiness-name\" title=\"").append(ReportHtmlSupport.escapeHtml(s.getTestId())).append("\">")
+              .append(ReportHtmlSupport.escapeHtml(shortName)).append("</span>\n");
             sb.append("      <span class=\"flakiness-rate\">")
               .append(String.format("%.1f", s.getFailureRate())).append("% fail")
               .append(" (").append(s.getRunsAnalysed()).append(" runs)")
@@ -1120,14 +1109,14 @@ public final class HtmlReportGenerator {
 
     private static String buildSessionLink(String url) {
         return "<div class=\"trace-link-section\">"
-                + "<a href=\"" + escapeHtml(url) + "\" target=\"_blank\" class=\"trace-link\">"
+                + "<a href=\"" + ReportHtmlSupport.escapeHtml(url) + "\" target=\"_blank\" class=\"trace-link\">"
                 + "&#x2601; View Session</a></div>";
     }
 
     private static String buildTraceLink(String tracePath) {
         // tracePath is relative to target/ — the report is also at target/, so the href is correct
         return "<div class=\"trace-link-section\">"
-                + "<a href=\"" + escapeHtml(tracePath) + "\" target=\"_blank\" class=\"trace-link\">"
+                + "<a href=\"" + ReportHtmlSupport.escapeHtml(tracePath) + "\" target=\"_blank\" class=\"trace-link\">"
                 + "&#x1F50D; View Trace</a></div>";
     }
 
@@ -1136,7 +1125,7 @@ public final class HtmlReportGenerator {
         StringBuilder sb = new StringBuilder();
         int i = 1;
         for (JsonNode step : test.get("steps")) {
-            String name     = step.has("name")     ? escapeHtml(step.get("name").asText())   : "";
+            String name     = step.has("name")     ? ReportHtmlSupport.escapeHtml(step.get("name").asText())   : "";
             String status   = step.has("status")   ? step.get("status").asText().toUpperCase() : "INFO";
             long   offsetMs = step.has("offsetMs") ? step.get("offsetMs").asLong()            : 0L;
             String badgeClass = "step-badge-info";
@@ -1216,7 +1205,7 @@ public final class HtmlReportGenerator {
             TagStat stat = statsMap.get(tag);
             double rate = stat.total == 0 ? 0.0 : Math.round((stat.passed * 1000.0) / stat.total) / 10.0;
             String rateClass = rate >= 80.0 ? "rate-good" : rate >= 60.0 ? "rate-warn" : "rate-bad";
-            String escapedTag = escapeHtml(tag);
+            String escapedTag = ReportHtmlSupport.escapeHtml(tag);
 
             String passedBadge = stat.passed > 0
                     ? "<span class=\"status-badge status-passed\">" + stat.passed + " passed</span>"
@@ -1255,18 +1244,6 @@ public final class HtmlReportGenerator {
           .append("</div>\n");
 
         return sb.toString();
-    }
-
-    private static String escapeHtml(String value) {
-        if (value == null) return "";
-        return value.replace("&", "&amp;")
-                    .replace("<", "&lt;")
-                    .replace(">", "&gt;")
-                    .replace("\"", "&quot;");
-    }
-
-    private static String safeStr(JsonNode node, String field) {
-        return node.has(field) ? node.get(field).asText("") : "";
     }
 
     private static String loadTemplate() {
