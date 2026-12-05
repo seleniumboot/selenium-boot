@@ -11,6 +11,12 @@ import java.util.regex.Pattern;
 @SeleniumBootApi(since = "2.0.0")
 public final class Email {
 
+    private static final Pattern ANCHOR_START = Pattern.compile("<a\\b[^<>]*", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HREF_START = Pattern.compile("\\shref=[\"']", Pattern.CASE_INSENSITIVE);
+    private static final Pattern QUOTE = Pattern.compile("[\"']");
+    private static final Pattern ANGLE = Pattern.compile("[<>]");
+    private static final Pattern ANCHOR_END = Pattern.compile("</a>", Pattern.CASE_INSENSITIVE);
+
     private final String subject;
     private final String body;
     private final String htmlBody;
@@ -23,6 +29,25 @@ public final class Email {
         this.htmlBody = htmlBody != null ? htmlBody : "";
         this.from     = from     != null ? from     : "";
         this.to       = to       != null ? to       : "";
+    }
+
+    private static String stripTags(String text) {
+        StringBuilder visible = new StringBuilder();
+        int from = 0;
+        int start;
+        while ((start = text.indexOf('<', from)) >= 0) {
+            int end = text.indexOf('>', start + 1);
+            if (end < 0) {
+                break;
+            }
+            if (end == start + 1) {
+                visible.append(text, from, end + 1);
+            } else {
+                visible.append(text, from, start);
+            }
+            from = end + 1;
+        }
+        return visible.append(text, from, text.length()).toString();
     }
 
     public String subject()  { return subject; }
@@ -66,17 +91,47 @@ public final class Email {
         if (source.isEmpty()) {
             throw new AssertionError("[Email] Email has no body content to extract a link from");
         }
-        // Match <a ... href="url" ...>text</a> or <a ... href='url' ...>text</a>
-        // Attributes are matched with [^<>] so the pieces cannot overlap and a tag that never closes
-        // cannot make the engine rescan the rest of the body (super-linear backtracking).
-        Pattern p = Pattern.compile(
-            "<a\\b[^<>]*?\\shref=[\"']([^\"']+)[\"'][^<>]*>(.*?)</a>",
-            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
-        Matcher m = p.matcher(source);
-        while (m.find()) {
-            String anchorText = m.group(2).replaceAll("<[^>]+>", "").trim();
-            if (anchorText.equalsIgnoreCase(linkText.trim())) {
-                return m.group(1);
+        // Find the last closing tag once to avoid rescanning the tail for each unclosed anchor.
+        Matcher closingTag = ANCHOR_END.matcher(source);
+        int lastClosingTag = -1;
+        while (closingTag.find()) {
+            lastClosingTag = closingTag.start();
+        }
+
+        Matcher opening = ANCHOR_START.matcher(source);
+        Matcher href = HREF_START.matcher(source);
+        Matcher quote = QUOTE.matcher(source);
+        Matcher angle = ANGLE.matcher(source);
+        int quoteIndex = -1;
+        int angleIndex = -1;
+        int searchFrom = 0;
+        while (searchFrom < lastClosingTag && opening.find(searchFrom)
+                && opening.start() < lastClosingTag) {
+            searchFrom = opening.end();
+            href.region(opening.start() + 2, opening.end());
+            while (href.find()) {
+                int valueStart = href.end();
+                // These cursors advance across candidates, even when an href spans an angle bracket.
+                if (quoteIndex < valueStart) {
+                    quoteIndex = quote.find(valueStart) ? quote.start() : source.length();
+                }
+                if (quoteIndex == valueStart || quoteIndex >= lastClosingTag) {
+                    continue;
+                }
+                if (angleIndex <= quoteIndex) {
+                    angleIndex = angle.find(quoteIndex + 1) ? angle.start() : source.length();
+                }
+                if (angleIndex >= lastClosingTag || source.charAt(angleIndex) != '>') {
+                    continue;
+                }
+
+                closingTag.find(angleIndex + 1);
+                String anchorText = stripTags(source.substring(angleIndex + 1, closingTag.start()));
+                if (anchorText.trim().equalsIgnoreCase(linkText.trim())) {
+                    return source.substring(valueStart, quoteIndex);
+                }
+                searchFrom = closingTag.end();
+                break;
             }
         }
         throw new AssertionError(

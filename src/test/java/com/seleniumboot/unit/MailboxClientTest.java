@@ -76,6 +76,13 @@ public class MailboxClientTest {
         new Email("s", "", body, "", "").extractLink("Anything");
     }
 
+    @Test(timeOut = 2000, expectedExceptions = AssertionError.class)
+    public void extractLink_manyUnclosedAnchorsFinishQuickly() {
+        // The body contains complete opening tags but no closing </a> tags.
+        String body = "<a href='https://example.com'>Open".repeat(60_000);
+        new Email("s", "", body, "", "").extractLink("Open");
+    }
+
     @Test(expectedExceptions = AssertionError.class)
     public void extractLink_noMatchThrows() {
         Email email = new Email("s", "", "<a href=\"https://x.com\">Other Link</a>", "", "");
