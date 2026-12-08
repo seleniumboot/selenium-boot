@@ -66,7 +66,7 @@ public final class JUnitXmlReporter {
                 long browserDuration = browserTimings.stream()
                         .mapToLong(TestTiming::getTotalTime).sum();
                 String path = dir + "/TEST-selenium-boot-" + browser + ".xml";
-                writeXml(browserTimings, browserDuration, "SeleniumBoot-" + capitalize(browser), path);
+                writeXml(browserTimings, browserDuration, "SeleniumBoot-" + ReportHtmlSupport.capitalize(browser), path);
             }
         }
 
@@ -132,11 +132,6 @@ public final class JUnitXmlReporter {
             System.err.println("[Selenium Boot] Failed to write JUnit XML report: "
                     + e.getMessage());
         }
-    }
-
-    private static String capitalize(String s) {
-        if (s == null || s.isEmpty()) return s;
-        return Character.toUpperCase(s.charAt(0)) + s.substring(1).toLowerCase();
     }
 
     private static String escapeXml(String value) {
