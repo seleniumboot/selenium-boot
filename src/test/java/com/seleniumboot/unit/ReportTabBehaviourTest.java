@@ -15,7 +15,7 @@ public class ReportTabBehaviourTest {
                 [{"testClassName":"com.x.LoginTest","testName":"com.x.LoginTest.badLogin","status":"FAILED",
                   "errorMessage":"boom","stackTrace":"java.lang.AssertionError: boom\\n\\tat x"}]
                 """);
-        Method m = com.seleniumboot.reporting.HtmlReportGenerator.class
+        Method m = Class.forName("com.seleniumboot.reporting.FailureReportBuilder")
                 .getDeclaredMethod("buildFailureRows", JsonNode.class, boolean.class);
         m.setAccessible(true);
         return (String) m.invoke(null, tests, false);

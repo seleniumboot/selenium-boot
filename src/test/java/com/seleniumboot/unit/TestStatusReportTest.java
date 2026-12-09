@@ -13,10 +13,13 @@ public class TestStatusReportTest {
 
     private static String call(String method, String json, Object... extra) throws Exception {
         JsonNode tests = new ObjectMapper().readTree(json);
+        Class<?> target = "buildFailureRows".equals(method)
+                ? Class.forName("com.seleniumboot.reporting.FailureReportBuilder")
+                : HtmlReportGenerator.class;
         Class<?>[] types = extra.length == 0
                 ? new Class<?>[]{JsonNode.class}
                 : new Class<?>[]{JsonNode.class, boolean.class};
-        Method m = HtmlReportGenerator.class.getDeclaredMethod(method, types);
+        Method m = target.getDeclaredMethod(method, types);
         m.setAccessible(true);
         Object[] args = extra.length == 0 ? new Object[]{tests} : new Object[]{tests, extra[0]};
         return (String) m.invoke(null, args);

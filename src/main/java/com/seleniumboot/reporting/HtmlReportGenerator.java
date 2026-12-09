@@ -14,7 +14,6 @@ import java.util.Base64;
 
 import static com.seleniumboot.reporting.ReportHtmlSupport.capitalize;
 import static com.seleniumboot.reporting.ReportHtmlSupport.escapeHtml;
-import static com.seleniumboot.reporting.ReportHtmlSupport.safeStr;
 import static com.seleniumboot.reporting.ReportHtmlSupport.shortTestName;
 
 public final class HtmlReportGenerator {
@@ -139,7 +138,7 @@ public final class HtmlReportGenerator {
         return v == null || v.isBlank() ? null : v;
     }
 
-    private static String buildScreenshotCell(JsonNode test) {
+    static String buildScreenshotCell(JsonNode test) {
         if (!test.has("screenshotPath")) {
             return "<span class=\"no-screenshot\">—</span>";
         }
@@ -163,23 +162,6 @@ public final class HtmlReportGenerator {
         sb.append("        <span class=\"meta-label\">").append(label).append("</span>\n");
         sb.append("        <span class=\"meta-value\">").append(value).append("</span>\n");
         sb.append("      </div>\n");
-    }
-
-    /** hh:mm:ss; hours are not capped at 24. */
-    static String formatDuration(long ms) {
-        return ReportHtmlSupport.formatDuration(ms);
-    }
-
-    static void keepReportCopy(String html, int keep, String historyJsonName) {
-        ReportHistoryManager.keepReportCopy(html, keep, historyJsonName);
-    }
-
-    static String trendReportBase() {
-        return ReportHistoryManager.trendReportBase();
-    }
-
-    static String buildTrendData(int maxRuns) {
-        return ReportHistoryManager.buildTrendData(maxRuns);
     }
 
     static String buildHtml(JsonNode root) {
@@ -258,8 +240,8 @@ public final class HtmlReportGenerator {
         String timelineSection  = TimelineSectionBuilder.buildTimelineSection(tests);
         String tagResults       = tests != null ? buildTagResultsSection(tests) : "";
         String flakinessSection = buildFlakinessSection() + buildTestStatusSection(tests);
-        String failureRows    = buildFailureRows(tests, isMatrixRun);
-        String failureGroups  = buildFailureGroups(tests);
+        String failureRows    = FailureReportBuilder.buildFailureRows(tests, isMatrixRun);
+        String failureGroups  = FailureReportBuilder.buildFailureGroups(tests);
         String failureBadge   = failedTests > 0
                 ? "<span class=\"nav-count nav-count-fail\">" + failedTests + "</span>"
                 : "";
@@ -341,8 +323,8 @@ public final class HtmlReportGenerator {
      * @param collapsed    hide the test row itself (its class group is collapsed)
      * @param detailHidden hide the expandable detail row under it
      */
-    private static String buildRow(JsonNode test, int rowIndex, String groupId, boolean collapsed,
-                                   boolean detailHidden, boolean showBrowser) {
+    static String buildRow(JsonNode test, int rowIndex, String groupId, boolean collapsed,
+                           boolean detailHidden, boolean showBrowser) {
         String status      = test.has("status")      ? test.get("status").asText()      : "UNKNOWN";
         String statusClass = "status-" + status.toLowerCase();
         String rawTestId   = test.has("testId")      ? test.get("testId").asText()      : "";
@@ -382,7 +364,7 @@ public final class HtmlReportGenerator {
         String detailRow   = "";
         if (hasDetail) {
             String whyHtml       = buildTestStatusBadge(test)
-                    + (test.has("failureCategory") ? buildFailureWhy(test) : "");
+                    + (test.has("failureCategory") ? FailureReportBuilder.buildFailureWhy(test) : "");
             String errorHtml     = whyHtml + (errorMsg != null ? "<div class=\"error-msg\">" + escapeHtml(errorMsg) + "</div>" : "");
             String traceHtml     = stackTrace    != null ? "<pre class=\"stack-trace\">"    + escapeHtml(stackTrace) + "</pre>" : "";
             String copyBtn       = "FAILED".equals(status) && (errorMsg != null || stackTrace != null)
@@ -396,7 +378,7 @@ public final class HtmlReportGenerator {
             String sessionLink   = sessionUrl    != null ? buildSessionLink(sessionUrl) : "";
             String aiHtml        = aiAnalysis    != null ? buildAiAnalysisPanel(aiAnalysis) : "";
             String perfHtml      = perfNode      != null ? buildPerformancePanel(perfNode) : "";
-            String failureDetail = test.has("failureDetail") ? buildFailureDetailPanel(test.get("failureDetail")) : "";
+            String failureDetail = test.has("failureDetail") ? FailureReportBuilder.buildFailureDetailPanel(test.get("failureDetail")) : "";
             String stepsSection = !stepsHtml.isEmpty()
                     ? "<div class=\"step-timeline-section\"><div class=\"step-timeline-header\">Steps (" + test.get("steps").size() + ")</div>"
                       + "<div class=\"step-timeline\">" + stepsHtml + "</div></div>"
@@ -467,106 +449,7 @@ public final class HtmlReportGenerator {
                 + detailRow;
     }
 
-    private static String buildFailureWhy(JsonNode test) {
-        String cat = test.get("failureCategory").asText();
-        String label;
-        try {
-            label = com.seleniumboot.failure.FailureCategory.valueOf(cat).label();
-        } catch (IllegalArgumentException e) {
-            label = cat;
-        }
-        String evidence = test.has("failureEvidence") ? test.get("failureEvidence").asText() : "";
-        String typeBadge = "";
-        if (test.has("failureType")) {
-            String type = test.get("failureType").asText();
-            String typeLabel;
-            try {
-                com.seleniumboot.failure.FailureType ft = com.seleniumboot.failure.FailureType.valueOf(type);
-                if (ft == com.seleniumboot.failure.FailureType.FLAKY && !label.equalsIgnoreCase("Unknown")) {
-                    typeLabel = "Flaky (" + label + ")";
-                } else {
-                    typeLabel = ft.label();
-                }
-            } catch (IllegalArgumentException e) {
-                typeLabel = type;
-            }
-            String typeClass = "failure-type-" + type.toLowerCase(java.util.Locale.ROOT).replace('_', '-');
-            typeBadge = "<span class=\"failure-type-badge " + typeClass + "\">" + escapeHtml(typeLabel) + "</span>";
-        }
-        String actionHtml = "";
-        if (test.has("suggestedAction") && !test.get("suggestedAction").asText().isBlank()) {
-            actionHtml = "<div class=\"failure-action\"><strong>Action:</strong> "
-                    + escapeHtml(test.get("suggestedAction").asText()) + "</div>";
-        }
-        String categoryBadge = typeBadge.contains("(" + escapeHtml(label) + ")")
-                ? ""
-                : "<span class=\"failure-badge\">" + escapeHtml(label) + "</span>";
-        return "<div class=\"failure-why\">" + typeBadge + categoryBadge
-                + escapeHtml(evidence) + "</div>" + actionHtml;
-    }
-
-    private static String buildFailureDetailPanel(JsonNode detail) {
-        if (detail == null || detail.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder("<div class=\"failure-detail-section\">"
-                + "<div class=\"step-timeline-header\">Failure detail</div><ul>");
-        detailItem(sb, "Failure type", detail, "failureType");
-        detailItem(sb, "Suggested action", detail, "suggestedAction");
-        detailItem(sb, "Failing locator", detail, "failingLocator");
-        detailItem(sb, "Application frame", detail, "applicationFrame");
-        detailItem(sb, "Last successful step", detail, "lastSuccessfulStep");
-        detailItem(sb, "Page URL", detail, "pageUrl");
-        detailItem(sb, "Page title", detail, "pageTitle");
-        detailItem(sb, "Test status", detail, "testStatus");
-        sb.append("</ul>");
-
-        if (detail.has("healEvents") && detail.get("healEvents").size() > 0) {
-            sb.append("<div class=\"step-timeline-header\">Self-healing events</div><ul>");
-            for (JsonNode event : detail.get("healEvents")) {
-                sb.append("<li>").append(escapeHtml(safeStr(event, "originalLocator")))
-                  .append(" &rarr; ").append(escapeHtml(safeStr(event, "healedLocator")));
-                if (event.has("strategy")) {
-                    sb.append(" (").append(escapeHtml(event.get("strategy").asText())).append(")");
-                }
-                sb.append("</li>");
-            }
-            sb.append("</ul>");
-        }
-
-        if (detail.has("consoleErrors") && detail.get("consoleErrors").size() > 0) {
-            sb.append("<div class=\"step-timeline-header\">Console errors</div><ul>");
-            for (JsonNode error : detail.get("consoleErrors")) {
-                sb.append("<li>").append(escapeHtml(error.asText())).append("</li>");
-            }
-            sb.append("</ul>");
-        }
-
-        if (detail.has("groupContext")) {
-            JsonNode group = detail.get("groupContext");
-            sb.append("<div class=\"step-timeline-header\">Same-cause group</div><ul>");
-            if (group.has("size")) sb.append("<li>Size: ").append(group.get("size").asInt()).append("</li>");
-            detailItem(sb, "Representative", group, "representativeTest");
-            sb.append("</ul>");
-            if (group.has("representativeScreenshot")) {
-                com.fasterxml.jackson.databind.node.ObjectNode screenshot =
-                        com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
-                screenshot.put("screenshotPath", group.get("representativeScreenshot").asText());
-                sb.append(buildScreenshotCell(screenshot));
-            }
-            if (group.has("representativeTrace")) {
-                sb.append(buildTraceLink(group.get("representativeTrace").asText()));
-            }
-        }
-
-        return sb.append("</div>").toString();
-    }
-
-    private static void detailItem(StringBuilder html, String label, JsonNode node, String field) {
-        if (!node.has(field)) return;
-        html.append("<li><strong>").append(label).append(":</strong> ")
-            .append(escapeHtml(node.get(field).asText())).append("</li>");
-    }
-
-    private static String testStatusOf(JsonNode test) {
+    static String testStatusOf(JsonNode test) {
         return test.has("testStatus") ? test.get("testStatus").asText() : "";
     }
 
@@ -617,104 +500,6 @@ public final class HtmlReportGenerator {
         return sb.toString();
     }
 
-    private static String buildFailureRows(JsonNode tests) {
-        return buildFailureRows(tests, false);
-    }
-
-    private static String buildFailureRows(JsonNode tests, boolean showBrowser) {
-        if (tests == null) return noFailuresRow();
-        // Newly failing first: it is the one a recent change most likely broke. The sort is
-        // stable, so the classes and tests keep their order otherwise.
-        java.util.List<JsonNode> ordered = new java.util.ArrayList<>();
-        tests.forEach(ordered::add);
-        ordered.sort(java.util.Comparator.comparingInt(t -> "NEWLY_FAILING".equals(testStatusOf(t)) ? 0 : 1));
-        java.util.Map<String, java.util.List<JsonNode>> byClass = new java.util.LinkedHashMap<>();
-        for (JsonNode test : ordered) {
-            if (!"FAILED".equals(test.has("status") ? test.get("status").asText() : "")) continue;
-            String cls = test.has("testClassName") ? test.get("testClassName").asText() : "";
-            if (cls.isEmpty()) cls = "Unknown";
-            String groupKey = showBrowser
-                    ? cls + " [" + capitalize(test.has("browser") ? test.get("browser").asText("") : "") + "]"
-                    : cls;
-            byClass.computeIfAbsent(groupKey, k -> new java.util.ArrayList<>()).add(test);
-        }
-        if (byClass.isEmpty()) return noFailuresRow();
-
-        int colspan = showBrowser ? 8 : 7;
-        StringBuilder rows = new StringBuilder();
-        int rowIndex = 50000; // offset avoids ID conflicts with the test-cases table
-        for (java.util.Map.Entry<String, java.util.List<JsonNode>> entry : byClass.entrySet()) {
-            String groupKey = escapeHtml(entry.getKey());
-            int total = entry.getValue().size();
-            // Non-collapsible group header for failures (always expanded)
-            rows.append("<tr class=\"group-header\">"
-                    + "<td colspan=\"" + colspan + "\">"
-                    + "<span class=\"group-icon\">&#x25BC;</span> "
-                    + "<strong>" + groupKey + "</strong>"
-                    + "<span class=\"group-count\"> &mdash; " + total + " failure" + (total != 1 ? "s" : "") + "</span>"
-                    + "</td></tr>");
-            for (JsonNode test : entry.getValue()) {
-                // The "failures:" prefix keeps these rows out of the Test Cases tab's group toggle,
-                // which selects by data-group. Details start collapsed; the row stays visible.
-                rows.append(buildRow(test, rowIndex++, "failures:" + entry.getKey(), false, true, showBrowser));
-            }
-        }
-        return rows.toString();
-    }
-
-    /**
-     * "N tests, same cause" panel shown above the flat failure list. Only causes shared by two or
-     * more tests are listed, largest first; the flat list below still shows every failure.
-     */
-    private static String buildFailureGroups(JsonNode tests) {
-        if (tests == null) return "";
-        java.util.Map<String, java.util.List<JsonNode>> bySignature = new java.util.LinkedHashMap<>();
-        for (JsonNode test : tests) {
-            if (!"FAILED".equals(test.has("status") ? test.get("status").asText() : "")) continue;
-            String signature = test.has("failureSignature")
-                    ? test.get("failureSignature").asText()
-                    : com.seleniumboot.failure.FailureSignature.of(
-                            test.has("errorMessage") ? test.get("errorMessage").asText() : null,
-                            test.has("stackTrace") ? test.get("stackTrace").asText() : null);
-            bySignature.computeIfAbsent(signature, k -> new java.util.ArrayList<>()).add(test);
-        }
-        java.util.List<java.util.List<JsonNode>> groups = new java.util.ArrayList<>();
-        for (java.util.List<JsonNode> g : bySignature.values()) {
-            if (g.size() >= 2) groups.add(g);
-        }
-        if (groups.isEmpty()) return "";
-        groups.sort((a, b) -> Integer.compare(b.size(), a.size()));
-
-        StringBuilder sb = new StringBuilder("<div class=\"card section-mb failure-groups\">")
-                .append("<div class=\"card-header\">Same cause (")
-                .append(groups.size()).append(groups.size() == 1 ? " group" : " groups").append(")</div>")
-                .append("<div class=\"card-body\">");
-        for (java.util.List<JsonNode> g : groups) {
-            JsonNode first = g.get(0);
-            sb.append("<div class=\"failure-group\"><div class=\"failure-group-title\">");
-            if (first.has("failureCategory")) {
-                sb.append(buildFailureWhy(first)).append("");
-            }
-            sb.append("<strong>").append(g.size()).append(" tests, same cause</strong></div>");
-            String msg = first.has("errorMessage") ? first.get("errorMessage").asText() : "";
-            int nl = msg.indexOf('\n');
-            if (nl >= 0) msg = msg.substring(0, nl);
-            if (!msg.isEmpty()) {
-                sb.append("<div class=\"failure-group-msg\">").append(escapeHtml(msg)).append("</div>");
-            }
-            sb.append("<ul class=\"failure-group-tests\">");
-            for (JsonNode t : g) {
-                sb.append("<li>").append(escapeHtml(t.has("testId") ? t.get("testId").asText() : "")).append("</li>");
-            }
-            sb.append("</ul></div>");
-        }
-        return sb.append("</div></div>").toString();
-    }
-
-    private static String noFailuresRow() {
-        return "<tr><td colspan=\"7\" class=\"no-failures-msg\">&#10003; No failures in this run</td></tr>";
-    }
-
     private static String buildRetrySection(int flakyTests, int recoveredTests) {
         if (flakyTests == 0) return "";
         int stillFailing = flakyTests - recoveredTests;
@@ -752,10 +537,6 @@ public final class HtmlReportGenerator {
               .append("</div>");
         }
         return sb.toString();
-    }
-
-    static String buildTimelineSection(JsonNode tests) {
-        return TimelineSectionBuilder.buildTimelineSection(tests);
     }
 
     private static String buildRecordingCell(String recordingPath) {
@@ -874,7 +655,7 @@ public final class HtmlReportGenerator {
                 + "&#x2601; View Session</a></div>";
     }
 
-    private static String buildTraceLink(String tracePath) {
+    static String buildTraceLink(String tracePath) {
         // tracePath is relative to target/ — the report is also at target/, so the href is correct
         return "<div class=\"trace-link-section\">"
                 + "<a href=\"" + escapeHtml(tracePath) + "\" target=\"_blank\" class=\"trace-link\">"

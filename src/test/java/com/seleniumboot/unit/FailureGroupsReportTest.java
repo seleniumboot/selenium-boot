@@ -10,7 +10,7 @@ public class FailureGroupsReportTest {
 
     private static String groups(String json) throws Exception {
         com.fasterxml.jackson.databind.JsonNode tests = new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
-        Method m = com.seleniumboot.reporting.HtmlReportGenerator.class
+        Method m = Class.forName("com.seleniumboot.reporting.FailureReportBuilder")
                 .getDeclaredMethod("buildFailureGroups", com.fasterxml.jackson.databind.JsonNode.class);
         m.setAccessible(true);
         return (String) m.invoke(null, tests);

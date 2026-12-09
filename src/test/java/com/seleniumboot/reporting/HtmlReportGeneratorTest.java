@@ -113,10 +113,10 @@ public class HtmlReportGeneratorTest {
 
     @Test
     public void durationIsFormattedAsHhMmSs() {
-        assertEquals(HtmlReportGenerator.formatDuration(0), "00:00:00");
-        assertEquals(HtmlReportGenerator.formatDuration(59_999), "00:00:59");
-        assertEquals(HtmlReportGenerator.formatDuration(3_661_000), "01:01:01");
-        assertEquals(HtmlReportGenerator.formatDuration(100L * 3600_000), "100:00:00", "hours are not capped");
+        assertEquals(ReportHtmlSupport.formatDuration(0), "00:00:00");
+        assertEquals(ReportHtmlSupport.formatDuration(59_999), "00:00:59");
+        assertEquals(ReportHtmlSupport.formatDuration(3_661_000), "01:01:01");
+        assertEquals(ReportHtmlSupport.formatDuration(100L * 3600_000), "100:00:00", "hours are not capped");
     }
 
     @Test
@@ -142,14 +142,14 @@ public class HtmlReportGeneratorTest {
             }
             java.nio.file.Files.writeString(dir.resolve("selenium-boot-metrics-20261019-103000.json"), "not json");
 
-            JsonNode trend = new ObjectMapper().readTree(HtmlReportGenerator.buildTrendData(2));
+            JsonNode trend = new ObjectMapper().readTree(ReportHistoryManager.buildTrendData(2));
             assertEquals(trend.size(), 1, "last 2 files taken, the unreadable one skipped");
             assertEquals(trend.get(0).get("passRate").asDouble(), 90.0);
             assertEquals(trend.get(0).get("durationSec").asDouble(), 6.0);
             assertEquals(trend.get(0).get("flakyTests").asInt(), 3, "flakyTests carried into trend entry");
             assertEquals(trend.get(0).get("label").asText(), "10-13 10:30");
 
-            JsonNode all = new ObjectMapper().readTree(HtmlReportGenerator.buildTrendData(20));
+            JsonNode all = new ObjectMapper().readTree(ReportHistoryManager.buildTrendData(20));
             assertEquals(all.size(), 3);
             assertEquals(all.get(0).get("passRate").asDouble(), 30.0, "oldest first");
             assertEquals(all.get(0).get("flakyTests").asInt(), 1, "flakyTests on oldest run");
@@ -164,7 +164,7 @@ public class HtmlReportGeneratorTest {
         System.setProperty("seleniumboot.history.dir",
                 java.nio.file.Files.createTempDirectory("sb-empty").toString());
         try {
-            assertEquals(HtmlReportGenerator.buildTrendData(20), "[]");
+            assertEquals(ReportHistoryManager.buildTrendData(20), "[]");
             assertTrue(html(1, 0).contains("const trendData = [];"));
         } finally {
             System.clearProperty("seleniumboot.history.dir");
@@ -824,7 +824,7 @@ public class HtmlReportGeneratorTest {
             }
             java.nio.file.Files.writeString(dir.resolve("selenium-boot-report-20261111-100000.html"), "<html></html>");
 
-            JsonNode trend = new ObjectMapper().readTree(HtmlReportGenerator.buildTrendData(20));
+            JsonNode trend = new ObjectMapper().readTree(ReportHistoryManager.buildTrendData(20));
             assertFalse(trend.get(0).has("report"), "no kept report, no link");
             assertEquals(trend.get(1).get("report").asText(), "selenium-boot-report-20261111-100000.html");
         } finally {
@@ -838,9 +838,9 @@ public class HtmlReportGeneratorTest {
         System.setProperty("seleniumboot.history.dir", dir.toString());
         try {
             String html = "<script>\nconst trendReportBase = \"../h/\";\nconst x = 1;\n</script>";
-            HtmlReportGenerator.keepReportCopy(html, 2, "selenium-boot-metrics-20261110-100000.json");
-            HtmlReportGenerator.keepReportCopy(html, 2, "selenium-boot-metrics-20261111-100000.json");
-            HtmlReportGenerator.keepReportCopy(html, 2, "selenium-boot-metrics-20261112-100000.json");
+            ReportHistoryManager.keepReportCopy(html, 2, "selenium-boot-metrics-20261110-100000.json");
+            ReportHistoryManager.keepReportCopy(html, 2, "selenium-boot-metrics-20261111-100000.json");
+            ReportHistoryManager.keepReportCopy(html, 2, "selenium-boot-metrics-20261112-100000.json");
 
             assertFalse(java.nio.file.Files.exists(dir.resolve("selenium-boot-report-20261110-100000.html")), "oldest pruned");
             java.nio.file.Path newest = dir.resolve("selenium-boot-report-20261112-100000.html");
@@ -858,8 +858,8 @@ public class HtmlReportGeneratorTest {
         System.setProperty("seleniumboot.history.dir", dir.toString());
         try {
             assertEquals(new SeleniumBootConfig.Flakiness().getKeepReports(), 0);
-            HtmlReportGenerator.keepReportCopy("<html></html>", 0, "selenium-boot-metrics-20261110-100000.json");
-            HtmlReportGenerator.keepReportCopy("<html></html>", 5, null);
+            ReportHistoryManager.keepReportCopy("<html></html>", 0, "selenium-boot-metrics-20261110-100000.json");
+            ReportHistoryManager.keepReportCopy("<html></html>", 5, null);
             try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.list(dir)) {
                 assertEquals(files.count(), 0L);
             }
@@ -874,9 +874,9 @@ public class HtmlReportGeneratorTest {
         System.setProperty("seleniumboot.reports.dir", root.resolve("target").toString());
         try {
             System.setProperty("seleniumboot.history.dir", root.resolve("target/metrics-history").toString());
-            assertEquals(HtmlReportGenerator.trendReportBase(), "\"metrics-history/\"");
+            assertEquals(ReportHistoryManager.trendReportBase(), "\"metrics-history/\"");
             System.setProperty("seleniumboot.history.dir", root.resolve(".selenium-boot-history").toString());
-            assertEquals(HtmlReportGenerator.trendReportBase(), "\"../.selenium-boot-history/\"");
+            assertEquals(ReportHistoryManager.trendReportBase(), "\"../.selenium-boot-history/\"");
             assertTrue(html(1, 0).contains("const trendReportBase = \"../.selenium-boot-history/\";"));
         } finally {
             System.clearProperty("seleniumboot.history.dir");
