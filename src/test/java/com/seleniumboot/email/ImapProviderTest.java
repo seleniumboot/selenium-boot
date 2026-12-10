@@ -70,6 +70,55 @@ public class ImapProviderTest {
             --b1--
             """;
 
+    /** How most mail clients send a message with an attachment. */
+    private static final String WITH_ATTACHMENT = """
+            From: sender@example.com
+            To: user@example.com
+            Subject: Invoice
+            MIME-Version: 1.0
+            Content-Type: multipart/mixed; boundary="outer"
+
+            --outer
+            Content-Type: multipart/alternative; boundary="inner"
+
+            --inner
+            Content-Type: text/plain; charset=utf-8
+
+            Plain part
+            --inner
+            Content-Type: text/html; charset=utf-8
+
+            <a href="https://example.com/invoice">View invoice</a>
+            --inner--
+            --outer
+            Content-Type: application/pdf; name="invoice.pdf"
+            Content-Disposition: attachment; filename="invoice.pdf"
+            Content-Transfer-Encoding: base64
+
+            JVBERi0xLjQK
+            --outer--
+            """;
+
+    /** An HTML-only message with a text file attached. */
+    private static final String HTML_WITH_TEXT_ATTACHMENT = """
+            From: sender@example.com
+            To: user@example.com
+            Subject: Notes
+            MIME-Version: 1.0
+            Content-Type: multipart/mixed; boundary="outer"
+
+            --outer
+            Content-Type: text/html; charset=utf-8
+
+            <p>See the attached notes</p>
+            --outer
+            Content-Type: text/plain; charset=utf-8; name="notes.txt"
+            Content-Disposition: attachment; filename="notes.txt"
+
+            Contents of the attached file
+            --outer--
+            """;
+
     private SeleniumBootConfig.Email.Imap config;
     private Properties sessionProperties;
     private Session session;
@@ -185,6 +234,22 @@ public class ImapProviderTest {
 
         assertEquals(email.body(), "Plain part");
         assertEquals(email.htmlBody(), "<p>HTML part</p>");
+    }
+
+    @Test
+    public void fetchAll_readsBodiesNestedNextToAnAttachment() throws MessagingException {
+        Email email = fetchOnly(WITH_ATTACHMENT);
+
+        assertEquals(email.body(), "Plain part");
+        assertEquals(email.extractLink("View invoice"), "https://example.com/invoice");
+    }
+
+    @Test
+    public void fetchAll_doesNotReadATextAttachmentAsTheBody() throws MessagingException {
+        Email email = fetchOnly(HTML_WITH_TEXT_ATTACHMENT);
+
+        assertEquals(email.body(), "");
+        assertEquals(email.htmlBody(), "<p>See the attached notes</p>");
     }
 
     @Test
