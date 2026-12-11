@@ -15,7 +15,7 @@ public class TimelineReportTest {
     }
 
     private static String timelineNode(JsonNode tests) throws Exception {
-        Method m = com.seleniumboot.reporting.HtmlReportGenerator.class
+        Method m = Class.forName("com.seleniumboot.reporting.TimelineSectionBuilder")
                 .getDeclaredMethod("buildTimelineSection", JsonNode.class);
         m.setAccessible(true);
         return (String) m.invoke(null, tests);

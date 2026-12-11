@@ -23,7 +23,7 @@ public class FailureDetailReportTest {
                   "groupContext": {"size":2,"representativeTest":"example.First.run","representativeTrace":"traces/first.zip"}
                 }
                 """);
-        Method method = com.seleniumboot.reporting.HtmlReportGenerator.class
+        Method method = Class.forName("com.seleniumboot.reporting.FailureReportBuilder")
                 .getDeclaredMethod("buildFailureDetailPanel", JsonNode.class);
         method.setAccessible(true);
         String html = (String) method.invoke(null, detail);
@@ -50,7 +50,7 @@ public class FailureDetailReportTest {
                   "suggestedAction": "Check if locator '#submit' changed"
                 }
                 """);
-        Method method = com.seleniumboot.reporting.HtmlReportGenerator.class
+        Method method = Class.forName("com.seleniumboot.reporting.FailureReportBuilder")
                 .getDeclaredMethod("buildFailureWhy", JsonNode.class);
         method.setAccessible(true);
         String html = (String) method.invoke(null, test);
