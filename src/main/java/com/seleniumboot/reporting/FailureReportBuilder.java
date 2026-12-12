@@ -131,7 +131,7 @@ final class FailureReportBuilder {
         // stable, so the classes and tests keep their order otherwise.
         List<JsonNode> ordered = new ArrayList<>();
         tests.forEach(ordered::add);
-        ordered.sort(Comparator.comparingInt(t -> "NEWLY_FAILING".equals(HtmlReportGenerator.testStatusOf(t)) ? 0 : 1));
+        ordered.sort(Comparator.comparingInt(t -> "NEWLY_FAILING".equals(DashboardSectionBuilder.testStatusOf(t)) ? 0 : 1));
         Map<String, List<JsonNode>> byClass = new LinkedHashMap<>();
         for (JsonNode test : ordered) {
             if (!"FAILED".equals(test.has("status") ? test.get("status").asText() : "")) continue;
