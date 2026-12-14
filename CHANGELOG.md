@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Unreleased
 
+- **Fix: IMAP emails with an attachment had an empty body**: `ImapProvider` only read the top-level parts of a message, so the text and HTML that mail clients nest in a `multipart/alternative` inside a `multipart/mixed` were never read, and `extractLink` found nothing. It now looks inside nested parts and skips attachments, so an attached text file is no longer read as the body. (#302)
+
 - **Fix: `DeviceEmulator.emulate()` had no effect on Chrome/Edge**: the CDP session was closed right after the overrides were sent, and Chrome drops `Emulation.*` overrides when that session detaches. Emulation now stays in force until `reset()` or the driver quits. `waitForNetworkIdle`, `waitForResponse`, failed-request tracing and `NetworkMock` now share the same CDP session, so a network wait no longer ends emulation or failed-request recording. (#289)
 
 - **Page title and URL assertions** — `assertThatPage()` adds auto-retrying `hasTitle`, `titleContains`, `hasUrl` and `urlContains`, with `Pattern` overloads for `hasTitle` and `hasUrl` (full match). They retry until `timeouts.explicit`, so they hold across redirects and client-side navigation, and a failure reports the last title or URL the browser returned. Available on `BaseTest`, `BasePage`, `BaseJUnit5Test` and `SeleniumAssert`.

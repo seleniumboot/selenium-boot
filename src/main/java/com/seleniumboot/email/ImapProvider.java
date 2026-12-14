@@ -2,7 +2,6 @@ package com.seleniumboot.email;
 
 import com.seleniumboot.config.SeleniumBootConfig;
 import jakarta.mail.*;
-import jakarta.mail.internet.MimeMultipart;
 import jakarta.mail.search.RecipientStringTerm;
 
 import java.util.ArrayList;
@@ -112,17 +111,32 @@ final class ImapProvider implements EmailProvider {
             String ct = msg.getContentType().toLowerCase();
             if (ct.contains("text/html"))  html  = (String) content;
             else                           plain = (String) content;
-        } else if (content instanceof MimeMultipart mp) {
-            for (int i = 0; i < mp.getCount(); i++) {
-                BodyPart part = mp.getBodyPart(i);
-                String ct = part.getContentType().toLowerCase();
-                if (ct.startsWith("text/plain") && plain.isEmpty())
-                    plain = part.getContent().toString();
-                else if (ct.startsWith("text/html") && html.isEmpty())
-                    html  = part.getContent().toString();
-            }
+        } else if (content instanceof Multipart mp) {
+            String[] bodies = {"", ""};
+            collectBodies(mp, bodies);
+            plain = bodies[0];
+            html  = bodies[1];
         }
         return new Email(subject, plain, html, from, to);
+    }
+
+    /**
+     * Fills {@code bodies} with the first text/plain ([0]) and text/html ([1]) part, also looking
+     * inside nested multiparts: a message with an attachment usually wraps its text and HTML in a
+     * multipart/alternative inside a multipart/mixed. Attachments are skipped, even text ones.
+     */
+    private static void collectBodies(Multipart mp, String[] bodies) throws Exception {
+        for (int i = 0; i < mp.getCount(); i++) {
+            BodyPart part = mp.getBodyPart(i);
+            if (Part.ATTACHMENT.equalsIgnoreCase(part.getDisposition())) continue;
+            String ct = part.getContentType().toLowerCase();
+            if (ct.startsWith("multipart/") && part.getContent() instanceof Multipart nested)
+                collectBodies(nested, bodies);
+            else if (ct.startsWith("text/plain") && bodies[0].isEmpty())
+                bodies[0] = part.getContent().toString();
+            else if (ct.startsWith("text/html") && bodies[1].isEmpty())
+                bodies[1] = part.getContent().toString();
+        }
     }
 
     private static String resolveEnv(String value) {
