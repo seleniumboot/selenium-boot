@@ -20,6 +20,12 @@ updates:
       - "dependencies"
     commit-message:
       prefix: "deps"
+    ignore:
+      # Surefire 3.7.0 dropped the TestNG provider (surefire-testng stops at
+      # 3.5.6), so 3.7+ cannot run our TestNG suite without moving to
+      # testng-engine on JUnit Platform. Stay on 3.5.x until we do (#312).
+      - dependency-name: "org.apache.maven.plugins:maven-surefire-plugin"
+        versions: [">=3.7.0"]
 
   # Workflows pin actions by major tag; this catches the ones that go stale.
   - package-ecosystem: "github-actions"
