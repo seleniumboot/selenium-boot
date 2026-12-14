@@ -2,7 +2,6 @@ package com.seleniumboot.unit;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.seleniumboot.reporting.HtmlReportGenerator;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -13,9 +12,9 @@ public class TestStatusReportTest {
 
     private static String call(String method, String json, Object... extra) throws Exception {
         JsonNode tests = new ObjectMapper().readTree(json);
-        Class<?> target = "buildFailureRows".equals(method)
-                ? Class.forName("com.seleniumboot.reporting.FailureReportBuilder")
-                : HtmlReportGenerator.class;
+        Class<?> target = Class.forName("buildFailureRows".equals(method)
+                ? "com.seleniumboot.reporting.FailureReportBuilder"
+                : "com.seleniumboot.reporting.DashboardSectionBuilder");
         Class<?>[] types = extra.length == 0
                 ? new Class<?>[]{JsonNode.class}
                 : new Class<?>[]{JsonNode.class, boolean.class};
