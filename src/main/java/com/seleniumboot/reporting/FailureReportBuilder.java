@@ -105,10 +105,10 @@ final class FailureReportBuilder {
             if (group.has("representativeScreenshot")) {
                 ObjectNode screenshot = JsonNodeFactory.instance.objectNode();
                 screenshot.put("screenshotPath", group.get("representativeScreenshot").asText());
-                sb.append(HtmlReportGenerator.buildScreenshotCell(screenshot));
+                sb.append(TestRowBuilder.buildScreenshotCell(screenshot));
             }
             if (group.has("representativeTrace")) {
-                sb.append(HtmlReportGenerator.buildTraceLink(group.get("representativeTrace").asText()));
+                sb.append(TestRowBuilder.buildTraceLink(group.get("representativeTrace").asText()));
             }
         }
 
@@ -160,7 +160,7 @@ final class FailureReportBuilder {
             for (JsonNode test : entry.getValue()) {
                 // The "failures:" prefix keeps these rows out of the Test Cases tab's group toggle,
                 // which selects by data-group. Details start collapsed; the row stays visible.
-                rows.append(HtmlReportGenerator.buildRow(test, rowIndex++, "failures:" + entry.getKey(), false, true, showBrowser));
+                rows.append(TestRowBuilder.buildRow(test, rowIndex++, "failures:" + entry.getKey(), false, true, showBrowser));
             }
         }
         return rows.toString();
