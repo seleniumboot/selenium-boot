@@ -40,6 +40,7 @@ import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
 import org.junit.jupiter.api.extension.ReflectiveInvocationContext;
 import org.openqa.selenium.WebDriver;
+import org.opentest4j.TestAbortedException;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -137,6 +138,15 @@ public class SeleniumBootExtension
         try {
             if (failure.isPresent()) {
                 Throwable cause = failure.get();
+                if (cause instanceof TestAbortedException) {
+                    ExecutionMetrics.recordStatus(testId, "SKIPPED");
+                    ExecutionMetrics.markEnd(testId);
+                    if (!noBrowser) RecordingManager.stop();
+                    HookRegistry.onTestEnd(testId, "SKIPPED");
+                    TestManagementReporter.getInstance().onTestResult(
+                            context.getRequiredTestMethod(), "SKIPPED", null);
+                    return;
+                }
 
                 if (!noBrowser && ConsoleErrorCollector.isEnabled()) {
                     List<String> errors = ConsoleErrorCollector.collect();
@@ -252,6 +262,8 @@ public class SeleniumBootExtension
                     }
                 }
                 return; // attempt succeeded
+            } catch (TestAbortedException abort) {
+                throw abort;
             } catch (Throwable t) {
                 lastFailure = t;
             }
