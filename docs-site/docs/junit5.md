@@ -9,6 +9,11 @@ sidebar_position: 10
 
 Selenium Boot supports both **TestNG** (built-in) and **JUnit 5** (opt-in). The JUnit 5 integration provides the same lifecycle — driver management, HTML report, step timeline, screenshots, AI failure analysis, tracing, and flakiness tracking — with zero configuration beyond adding the dependency.
 
+A failed JUnit assumption is reported as **SKIPPED** without a retry. Selenium Boot still
+releases the per-test driver and omits failure screenshots for that test.
+JUnit does not run per-test callbacks for a disabled method, so it has no
+Selenium Boot timing entry.
+
 ---
 
 ## Setup
