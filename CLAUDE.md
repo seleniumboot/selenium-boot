@@ -15,22 +15,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 # Run all unit tests
-mvn test
+./mvnw test
 
 # Full build (compile + test + package)
-mvn clean verify
+./mvnw clean verify
 
 # Install locally for testing with consumer projects
-mvn clean install -DskipTests
+./mvnw clean install -DskipTests
 
 # Run a single test class
-mvn test -Dtest=ConfigurationLoaderTest
+./mvnw test -Dtest=ConfigurationLoaderTest
 
 # Run a single test method
-mvn test -Dtest=ConfigurationLoaderTest#testMethodName
+./mvnw test -Dtest=ConfigurationLoaderTest#testMethodName
 
 # Run tests against a specific environment profile
-mvn test -Denv=staging
+./mvnw test -Denv=staging
 
 # Docs site (Docusaurus) — from docs-site/
 npm install
@@ -159,7 +159,7 @@ Also add a new changelog entry in `CHANGELOG.md` and `docs-site/docs/changelog.m
    gh release create v3.1.0 --title "v3.1.0 — <summary>" --latest --notes "<changelog>"
    ```
    Verify with `gh release list` (newest version should show "Latest").
-6. Publish to Maven Central (`mvn deploy`) and finish the manual publish in the
+6. Publish to Maven Central (`./mvnw deploy`) and finish the manual publish in the
    Central Portal (see Publishing below).
 7. **Last**, bump `LATEST_VERSION` in the `seleniumboot/website` repo and push to
    `main` (Actions deploys it). Do this *after* the artifact is live on Central —
@@ -170,10 +170,12 @@ Also add a new changelog entry in `CHANGELOG.md` and `docs-site/docs/changelog.m
 
 Maven Central publishing is handled by `central-publishing-maven-plugin` with GPG signing. The CI workflow (`.github/workflows/selenium-boot.yml`) runs `mvn test`. Publishing is a manual step.
 
+Use `./mvnw`, not a system `mvn`: the build plugins need Maven 3.9+ (`maven-source-plugin` 3.5.0), and the wrapper pins a version that works.
+
 GPG key and Maven Central credentials are configured in `~/.m2/settings.xml`. To publish:
 
 ```bash
-mvn deploy
+./mvnw deploy
 ```
 
 No extra flags needed — GPG signing and Central Portal upload are handled automatically via the configured settings.
