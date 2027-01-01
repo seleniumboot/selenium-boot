@@ -12,8 +12,10 @@ import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
+import java.lang.reflect.Field;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
 import static org.testng.Assert.assertTrue;
@@ -29,6 +31,7 @@ public class PageAssertLiveTest {
     private HttpServer server;
     private String base;
     private WebDriver driver;
+    private boolean initializedContext;
 
     @BeforeClass
     public void start() throws Exception {
@@ -52,6 +55,7 @@ public class PageAssertLiveTest {
             SeleniumBootConfig config = new SeleniumBootConfig();
             config.setTimeouts(timeouts);
             SeleniumBootContext.initialize(config);
+            initializedContext = true;
         }
         try {
             ChromeOptions o = new ChromeOptions();
@@ -64,12 +68,17 @@ public class PageAssertLiveTest {
     }
 
     @AfterClass(alwaysRun = true)
-    public void stop() {
+    public void stop() throws Exception {
         if (driver != null) {
             DriverManager.popSessionOverride();
             driver.quit();
         }
         if (server != null) server.stop(0);
+        if (initializedContext) {
+            Field f = SeleniumBootContext.class.getDeclaredField("CONFIG");
+            f.setAccessible(true);
+            ((AtomicReference<?>) f.get(null)).set(null);
+        }
     }
 
     @Test
