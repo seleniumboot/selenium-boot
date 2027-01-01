@@ -8,6 +8,7 @@ import org.mockito.Mockito;
 import org.testng.ITestNGMethod;
 import org.testng.ITestResult;
 import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 import org.testng.internal.ConstructorOrMethod;
 
@@ -25,6 +26,7 @@ import static org.testng.Assert.*;
  */
 public class RetryListenerTest {
 
+    @BeforeMethod
     @AfterMethod
     public void resetContext() throws Exception {
         Field configField = SeleniumBootContext.class.getDeclaredField("CONFIG");
