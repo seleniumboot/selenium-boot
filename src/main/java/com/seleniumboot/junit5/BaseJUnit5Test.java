@@ -6,6 +6,7 @@ import com.seleniumboot.assertion.LocatorAssert;
 import com.seleniumboot.assertion.PageAssert;
 import com.seleniumboot.assertion.SeleniumAssert;
 import com.seleniumboot.browser.ConsoleErrorCollector;
+import com.seleniumboot.config.BaseUrl;
 import com.seleniumboot.db.DbClient;
 import com.seleniumboot.driver.DriverManager;
 import com.seleniumboot.email.EmailCriteria;
@@ -59,16 +60,16 @@ public abstract class BaseJUnit5Test {
         return new WebDriverWait(getDriver(), Duration.ofSeconds(timeout));
     }
 
-    /** Navigates to {@code execution.baseUrl} from {@code selenium-boot.yml}. */
+    /** Navigates to {@code execution.baseUrl}, or to the value set with {@link BaseUrl#set}. */
     protected void open() {
-        String url = BaseUrlNavigation.require(SeleniumBootContext.getConfig().getExecution().getBaseUrl());
+        String url = BaseUrlNavigation.require(BaseUrl.get());
         BaseUrlNavigation.go(getDriver(), url);
         if (ConsoleErrorCollector.isEnabled()) ConsoleErrorCollector.injectShim();
     }
 
     /** Navigates to {@code baseUrl + path}. */
     protected void open(String path) {
-        String base = BaseUrlNavigation.require(SeleniumBootContext.getConfig().getExecution().getBaseUrl());
+        String base = BaseUrlNavigation.require(BaseUrl.get());
         String sep  = base.endsWith("/") || path.startsWith("/") ? "" : "/";
         BaseUrlNavigation.go(getDriver(), base + sep + path);
         if (ConsoleErrorCollector.isEnabled()) ConsoleErrorCollector.injectShim();

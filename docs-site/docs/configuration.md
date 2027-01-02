@@ -63,7 +63,7 @@ browser:
 # ── Execution ───────────────────────────────────────────────────────────────
 execution:
   mode: local               # local | remote | browserstack | saucelabs | lambdatest
-  baseUrl: https://your-app.com
+  baseUrl: https://your-app.com   # set at runtime instead: BaseUrl.set(url)
   gridUrl: http://localhost:4444   # only for remote mode
 
   parallel: none            # none | methods | classes | tests | instances

@@ -14,7 +14,7 @@ public final class BaseUrlNavigation {
 
     static final String MISSING_BASE_URL =
             "execution.baseUrl is not set — add it to selenium-boot.yml, "
-            + "or navigate with getDriver().get(url)";
+            + "call BaseUrl.set(url), or navigate with getDriver().get(url)";
 
     // Chrome/Edge net errors, Firefox error pages, and the JDK's own wording.
     private static final List<String> UNREACHABLE = List.of(
@@ -42,7 +42,7 @@ public final class BaseUrlNavigation {
                 if (msg.contains(marker)) {
                     throw new WebDriverException(
                             "Could not reach " + url + " (" + marker + ") — check execution.baseUrl "
-                            + "in selenium-boot.yml, and that the site is up and reachable from this machine.", e);
+                            + "in selenium-boot.yml (or the BaseUrl.set value), and that the site is up and reachable from this machine.", e);
                 }
             }
             throw e;

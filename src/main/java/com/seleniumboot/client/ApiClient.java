@@ -1,6 +1,7 @@
 package com.seleniumboot.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.seleniumboot.config.BaseUrl;
 import com.seleniumboot.config.SeleniumBootConfig;
 import com.seleniumboot.internal.SeleniumBootContext;
 import com.seleniumboot.steps.StepLogger;
@@ -164,7 +165,7 @@ public class ApiClient {
             SeleniumBootConfig config = SeleniumBootContext.getConfig();
             SeleniumBootConfig.Api api = config.getApi();
             if (api != null && api.getBaseUrl() != null) return api.getBaseUrl();
-            return config.getExecution().getBaseUrl();
+            return BaseUrl.get();
         } catch (Exception e) {
             throw new IllegalStateException("[ApiClient] No baseUrl configured. Set execution.baseUrl or api.baseUrl in selenium-boot.yml");
         }
