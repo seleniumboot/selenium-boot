@@ -3,6 +3,7 @@ package com.seleniumboot.test;
 import com.seleniumboot.accessibility.AccessibilityAssert;
 import com.seleniumboot.api.SeleniumBootApi;
 import com.seleniumboot.clock.TestClock;
+import com.seleniumboot.config.BaseUrl;
 import com.seleniumboot.performance.PerformanceAssert;
 import com.seleniumboot.performance.PerformanceCollector;
 import com.seleniumboot.performance.PerformanceMetrics;
@@ -26,7 +27,6 @@ import com.seleniumboot.driver.DriverManager;
 import com.seleniumboot.email.EmailCriteria;
 import com.seleniumboot.email.MailboxClient;
 import com.seleniumboot.internal.BaseUrlNavigation;
-import com.seleniumboot.internal.SeleniumBootContext;
 import com.seleniumboot.listeners.SuiteExecutionListener;
 import com.seleniumboot.listeners.TestExecutionListener;
 import com.seleniumboot.locator.Locator;
@@ -62,15 +62,13 @@ public abstract class BaseTest {
     }
 
     protected void open() {
-        String baseURL = BaseUrlNavigation.require(SeleniumBootContext.getConfig()
-                .getExecution().getBaseUrl());
+        String baseURL = BaseUrlNavigation.require(BaseUrl.get());
         BaseUrlNavigation.go(getDriver(), baseURL);
         if (ConsoleErrorCollector.isEnabled()) ConsoleErrorCollector.injectShim();
     }
 
     protected void open(String path) {
-        String baseUrl = BaseUrlNavigation.require(SeleniumBootContext.getConfig()
-                .getExecution().getBaseUrl());
+        String baseUrl = BaseUrlNavigation.require(BaseUrl.get());
 
         String normalized = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
 

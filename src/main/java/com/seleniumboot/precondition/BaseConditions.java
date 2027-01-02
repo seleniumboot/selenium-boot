@@ -1,9 +1,9 @@
 package com.seleniumboot.precondition;
 
 import com.seleniumboot.api.SeleniumBootApi;
+import com.seleniumboot.config.BaseUrl;
 import com.seleniumboot.driver.DriverManager;
 import com.seleniumboot.internal.BaseUrlNavigation;
-import com.seleniumboot.internal.SeleniumBootContext;
 import com.seleniumboot.test.BasePage;
 import com.seleniumboot.wait.WaitEngine;
 import org.openqa.selenium.By;
@@ -52,13 +52,13 @@ public abstract class BaseConditions {
 
     /** Navigates to the configured {@code baseUrl}. */
     protected void open() {
-        String baseUrl = BaseUrlNavigation.require(SeleniumBootContext.getConfig().getExecution().getBaseUrl());
+        String baseUrl = BaseUrlNavigation.require(BaseUrl.get());
         BaseUrlNavigation.go(getDriver(), baseUrl);
     }
 
     /** Navigates to {@code baseUrl + path}. */
     protected void open(String path) {
-        String baseUrl = BaseUrlNavigation.require(SeleniumBootContext.getConfig().getExecution().getBaseUrl());
+        String baseUrl = BaseUrlNavigation.require(BaseUrl.get());
         String normalized = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         BaseUrlNavigation.go(getDriver(), normalized + path);
     }

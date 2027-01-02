@@ -4,6 +4,7 @@ import com.seleniumboot.api.SeleniumBootApi;
 import com.seleniumboot.assertion.LocatorAssert;
 import com.seleniumboot.assertion.SeleniumAssert;
 import com.seleniumboot.browser.ConsoleErrorCollector;
+import com.seleniumboot.config.BaseUrl;
 import com.seleniumboot.driver.DriverManager;
 import com.seleniumboot.internal.BaseUrlNavigation;
 import com.seleniumboot.internal.SeleniumBootContext;
@@ -103,6 +104,6 @@ public abstract class BaseCucumberSteps {
     }
 
     private String baseUrl() {
-        return BaseUrlNavigation.require(SeleniumBootContext.getConfig().getExecution().getBaseUrl());
+        return BaseUrlNavigation.require(BaseUrl.get());
     }
 }
