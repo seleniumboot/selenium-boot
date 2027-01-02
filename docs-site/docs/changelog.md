@@ -19,7 +19,7 @@ All notable changes to Selenium Boot are documented here.
 
 - **Selenium Java 4.52.0 → 4.54.0**: internal upgrade. 4.54.0 ships CDP modules v156–v158 only, so `NetworkMock`, `DeviceEmulator` and the network trackers now use `devtools.v157` (they used `devtools.v154` in 3.12.0). No API change. (#283, #295)
 
-- **TestNG 7.12.0 → 7.13.0**: TestNG now brings in `assertj-core` 3.27.7 as a transitive dependency. If your project declares its own AssertJ version, Maven keeps using yours. (#319)
+- **TestNG 7.12.0 → 7.13.0**: TestNG now brings in `assertj-core` 3.27.7 as a transitive dependency, and `org.testng.Assert` calls it. If your project or its parent pom sets its own AssertJ version, Maven keeps using yours. With a version older than 3.11.0, or with 3.20.0 or 3.20.1, `org.testng.Assert` calls in your own tests can throw `NoSuchMethodError`, in some cases even when the assertion would pass; set `assertj-core` to 3.27.7 to avoid this. The framework's own assertions (`assertThat`, `assertThatPage`, `assertScreenshot`) do not use AssertJ and work with any version. (#319)
 
 ---
 
