@@ -31,7 +31,7 @@ final class ReportMetadataBuilder {
         String browser = browserCfg != null ? browserCfg.getName() : "unknown";
         boolean headless = browserCfg != null && browserCfg.isHeadless();
         String executionMode = executionCfg != null ? executionCfg.getMode() : "unknown";
-        String baseUrl = BaseUrl.get();
+        String baseUrl = executionCfg != null ? BaseUrl.get() : null;
         String gridUrl = executionCfg != null ? executionCfg.getGridUrl() : null;
         String parallel = executionCfg != null ? executionCfg.getParallel() : "none";
         int threadCount = executionCfg != null ? executionCfg.getThreadCount() : 1;

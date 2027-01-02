@@ -53,8 +53,7 @@ public final class BaseUrl {
     public static String get() {
         String current = override;
         if (current != null) return current;
-        SeleniumBootConfig.Execution execution = SeleniumBootContext.getConfig().getExecution();
-        return execution != null ? execution.getBaseUrl() : null;
+        return SeleniumBootContext.getConfig().getExecution().getBaseUrl();
     }
 
     /** Removes the runtime value, so {@code execution.baseUrl} applies again. */
