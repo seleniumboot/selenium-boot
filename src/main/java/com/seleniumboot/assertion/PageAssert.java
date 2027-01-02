@@ -5,7 +5,6 @@ import com.seleniumboot.driver.DriverManager;
 import com.seleniumboot.internal.SeleniumBootContext;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.support.ui.WebDriverWait;
-import org.testng.Assert;
 
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicReference;
@@ -97,7 +96,7 @@ public final class PageAssert {
                 return value != null && condition.test(value) ? true : null;
             });
         } catch (Exception e) {
-            Assert.fail(failMessage + "; actual: [" + actual.get() + "] (timeout: " + timeout + "s)");
+            throw new AssertionError(failMessage + "; actual: [" + actual.get() + "] (timeout: " + timeout + "s)");
         }
         return this;
     }
